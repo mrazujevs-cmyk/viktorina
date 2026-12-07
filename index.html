@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a0912">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Viktorīna</title>
+<script src="mqtt.min.js"></script>
+<script src="savienojums.js"></script>
+<style>
+@font-face{font-family:Unbounded;font-weight:800;font-display:swap;src:url(fonti/unbounded-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Unbounded;font-weight:800;font-display:swap;src:url(fonti/unbounded-latin-ext-800-normal.woff2) format("woff2");unicode-range:U+0100-02BA}
+@font-face{font-family:Unbounded;font-weight:800;font-display:swap;src:url(fonti/unbounded-cyrillic-800-normal.woff2) format("woff2");unicode-range:U+0400-045F}
+@font-face{font-family:Manrope;font-weight:600;font-display:swap;src:url(fonti/manrope-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Manrope;font-weight:600;font-display:swap;src:url(fonti/manrope-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA}
+@font-face{font-family:Manrope;font-weight:600;font-display:swap;src:url(fonti/manrope-cyrillic-600-normal.woff2) format("woff2");unicode-range:U+0400-045F}
+@font-face{font-family:Manrope;font-weight:800;font-display:swap;src:url(fonti/manrope-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Manrope;font-weight:800;font-display:swap;src:url(fonti/manrope-latin-ext-800-normal.woff2) format("woff2");unicode-range:U+0100-02BA}
+@font-face{font-family:Manrope;font-weight:800;font-display:swap;src:url(fonti/manrope-cyrillic-800-normal.woff2) format("woff2");unicode-range:U+0400-045F}
+:root{--bg:#1a0912;--ink:#fff3f6;--mut:#c9a3b2;--pink:#ff3d7f;--gold:#ffc94a;--tile:#3a1629;--tile2:#4b1c35;--a0:#e8414f;--a1:#2f7fe0;--a2:#d99a00;--a3:#22a45d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(900px 500px at 50% -10%,#4a1430 0%,transparent 60%),var(--bg);color:var(--ink);font:600 16px/1.45 Manrope,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none;transition:background-color .3s}
+h1{margin:0;font:800 28px/1.1 Unbounded,"Arial Black",sans-serif}
+h1 span{color:var(--pink)}
+button{font:800 17px Manrope,-apple-system,Arial,sans-serif;min-height:52px;padding:0 20px;border-radius:16px;border:1px solid #ffffff22;background:#ffffff14;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45}
+.main{background:linear-gradient(135deg,#ff3d7f,#ff7a4a);border:0}
+input{font:700 20px Manrope,-apple-system,Arial,sans-serif;width:100%;min-height:56px;padding:0 16px;border-radius:16px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;outline:none}
+input:focus{border-color:var(--pink)}
+label{display:grid;gap:6px;color:var(--mut);font-size:15px}
+.scr{display:none;flex:1;flex-direction:column;padding:16px;gap:14px}
+.scr.on{display:flex}
+.top{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut);padding:8px 16px 0}
+.dot{width:10px;height:10px;border-radius:50%;background:#ff5a5a;flex:none}
+.dot.ok{background:#3ee08f}.dot.wait{background:var(--gold)}
+.top .who{margin-left:auto;color:var(--ink);font-weight:800;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .pts{color:var(--gold);font-weight:800;white-space:nowrap}
+.center{margin:auto 0;display:grid;gap:16px;text-align:center}
+.center.left{text-align:left}
+.err{color:#ff8a8a;font-weight:800;min-height:1.4em}
+.mut{color:var(--mut)}
+.big{font:800 30px/1.15 Unbounded,"Arial Black",sans-serif;overflow-wrap:anywhere}
+.huge{font:800 64px/1 Unbounded,"Arial Black",sans-serif}
+.pill{justify-self:center;padding:6px 14px;border-radius:99px;background:#ffffff14;font-weight:800;color:var(--mut)}
+.qinfo{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--mut);font-size:14px}
+.qtext{font:800 19px/1.3 Manrope,sans-serif;background:#ffffff0d;border-radius:14px;padding:12px 14px}
+.tbar{height:8px;border-radius:9px;background:#ffffff18;overflow:hidden}
+.tbar div{height:100%;background:var(--pink);width:100%}
+.agrid{flex:1;display:flex;flex-direction:column;gap:12px;min-height:52dvh}
+.part{flex:1;display:flex;flex-direction:column;gap:6px}
+.plbl{font:800 15px Unbounded,sans-serif;color:var(--gold)}
+.grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px}
+.grid.twoans{grid-template-columns:1fr}
+.agrid.two .ab{gap:4px;font-size:clamp(13px,4vw,17px)}
+.agrid.two .ab svg{width:26px;height:26px}
+.ab.off{opacity:.25}.ab.picked{outline:4px solid #fff;opacity:1}
+.ab.mini{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border-radius:8px;box-shadow:none;vertical-align:middle}
+.ab.mini svg{width:18px;height:18px}
+.selrow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.notes{display:grid;gap:4px;font-weight:800;color:var(--gold)}
+.infob{background:#2a2a5a;border-radius:14px;padding:12px;text-align:left;font-size:15px;display:grid;gap:4px}
+.small{font-size:13px}
+.ab{border:0;border-radius:18px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;font:800 clamp(15px,4.6vw,21px)/1.2 Manrope,sans-serif;box-shadow:0 5px 0 #0005;overflow-wrap:anywhere;transition:transform .08s}
+.ab:active{transform:translateY(3px);box-shadow:0 2px 0 #0005}
+.ab svg{width:42px;height:42px;flex:none}
+.ab.c0{background:var(--a0)}.ab.c1{background:var(--a1)}.ab.c2{background:var(--a2)}.ab.c3{background:var(--a3)}
+.sel{width:110px;height:110px;border-radius:24px;justify-self:center;display:grid;place-items:center}
+.sel svg{width:62px;height:62px}
+body.good{background:radial-gradient(900px 500px at 50% -10%,#1e8a52 0%,transparent 70%),#0d2a1b}
+body.bad{background:radial-gradient(900px 500px at 50% -10%,#8a1e33 0%,transparent 70%),#2a0d14}
+.res{display:grid;gap:10px}
+.res .pts{font:800 40px Unbounded,sans-serif;color:var(--gold)}
+.box{background:#ffffff12;border-radius:18px;padding:14px;display:grid;gap:4px}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid #ffffff22;border-top-color:var(--pink);justify-self:center;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.over{position:fixed;inset:0;z-index:5;display:none;place-items:center;padding:24px;background:#000c;text-align:center}
+.over.on{display:grid}
+.over .obox{display:grid;gap:14px;max-width:420px}
+.conf{position:fixed;top:-40px;font-size:28px;z-index:6;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style>
+</head>
+<body>
+
+<div class="top" id="top" hidden><span class="dot" id="dot"></span><span id="stat"></span><span class="who" id="who"></span><span class="pts" id="pts"></span></div>
+
+<!-- pievienošanās -->
+<section class="scr on" id="sJoin">
+  <div class="center left">
+    <h1 id="t1">Viktorī<span>na</span></h1>
+    <label>PIN kods (redzams uz lielā ekrāna)<input id="pin" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123 456"></label>
+    <label>Tavs vārds vai komandas nosaukums<input id="name" maxlength="20" autocomplete="nickname" enterkeyhint="go" placeholder="piem. Anna"></label>
+    <div class="err" id="jerr"></div>
+    <button class="main" id="join">Pievienoties</button>
+  </div>
+</section>
+
+<!-- informācija (gaidīšana, kārta, rezultāts) -->
+<section class="scr" id="sInfo"><div class="center" id="info"></div></section>
+
+<!-- atbildēšana -->
+<section class="scr" id="sAns">
+  <div class="qinfo"><span id="aNr"></span><span id="aLeft"></span></div>
+  <div class="tbar"><div id="aBar"></div></div>
+  <div class="qtext" id="aText"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<div class="over" id="over"><div class="obox"><div class="big" id="oBig"></div><div class="mut" id="oSmall"></div><button class="main" id="oBtn">Labi</button></div></div>
+
+<script src="spele.js"></script>
+</body>
+</html>
